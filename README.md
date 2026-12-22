@@ -18,7 +18,7 @@ Open one of these files:
 
 | File | What it is |
 |------|------------|
-| `Dutch_Vocabulary_Level_A.html` | Level A, themes 1–12, everyday basics (A1) |
+| `index.html` | Level A, themes 1–12, everyday basics (A1) — the home page |
 | `Dutch_Vocabulary_Level_B.html` | Level B, themes 13–24, elementary (A2) |
 | `Dutch_Vocabulary_Level_C.html` | Level C, themes 25–32, intermediate (B1) |
 | `Dutch_Vocabulary_Level_D.html` | Level D, themes 33–40, advanced (B2) |

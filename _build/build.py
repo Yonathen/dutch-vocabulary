@@ -194,6 +194,15 @@ SAY = lambda: f(10, italic=True, color="616161")  # noqa: E731
 AMH = lambda: f(11, color="4E342E")  # noqa: E731
 WORD = lambda: f(12, True, "1B5E20")  # noqa: E731
 ALL_WORDS = []  # for the Woordenlijst: (sort key, dutch, article, english, sheet, speak)
+FLASH = {}  # sheet name -> list of flashcards (HTML only)
+FLASH_THEMES = range(1, 41)  # themes that get a flashcard deck at the end (all levels)
+
+
+def card(t, w, kind, tag, word, en, extra, say_, amh, speak):
+    if t["num"] in FLASH_THEMES:
+        FLASH.setdefault(t["sheet"], []).append(
+            {"k": kind, "t": tag, "w": word, "en": en, "x": extra, "s": say_, "f": amh,
+             "a": audio_path(w.folder, speak), "say": clean_speech(speak)})
 
 
 def badge(word):
@@ -240,6 +249,7 @@ def build_topic(wb, t):
             if ex:
                 w.sound(f"I{r}", ex, bg)
             ALL_WORDS.append((word.lower(), word, art, en, t["sheet"], speak))
+            card(t, w, "noun", art, word, en, f"plural: {plural}" if plural and plural != "—" else "", say_, amh, speak)
 
     # ---------- verbs
     if t.get("verbs"):
@@ -260,6 +270,7 @@ def build_topic(wb, t):
             if ex:
                 w.sound(f"I{r}", ex, bg)
             ALL_WORDS.append((inf.lower(), inf, "verb", en, t["sheet"], f"{inf}, {forms}"))
+            card(t, w, "verb", aux, inf, en, forms, say_, amh, f"{inf}, {forms}")
 
     # ---------- other words
     if t.get("words"):
@@ -277,6 +288,7 @@ def build_topic(wb, t):
             if ex:
                 w.sound(f"I{r}", ex, bg)
             ALL_WORDS.append((word.lower(), word, typ, en, t["sheet"], word))
+            card(t, w, "word", typ, word, en, other, say_, amh, word)
 
     # ---------- phrases
     if t.get("phrases"):
@@ -288,6 +300,7 @@ def build_topic(wb, t):
             r = w.data_row([("", "A", "A"), (nl, "B", "D"), (say_, "E", "E"), (amh, "F", "F"), (en, "G", "H"),
                             ("", "I", "I")], bg=bg, fonts={1: WORD(), 2: SAY(), 3: AMH()})
             w.sound(f"A{r}", nl, bg)
+            card(t, w, "phrase", "", nl, en, "", say_, amh, nl)
 
     # ---------- tips
     if t.get("tips"):
@@ -451,7 +464,7 @@ def main():
     if "--no-html" not in sys.argv:
         sys.path.insert(0, HERE)
         import to_html
-        to_html.export(audio_text={os.path.relpath(p, ROOT): t for p, t in AUDIO_JOBS.items()})
+        to_html.export(audio_text={os.path.relpath(p, ROOT): t for p, t in AUDIO_JOBS.items()}, flashcards=FLASH)
 
 
 if __name__ == "__main__":

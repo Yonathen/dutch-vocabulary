@@ -5,6 +5,7 @@ Run on its own:  python3 _build/to_html.py
 (build.py also calls it automatically after saving the workbook.)
 """
 import html
+import json
 import os
 import re
 import sys
@@ -125,6 +126,66 @@ def render_sheet(ws, where, here, audio_text):
 
 
 CSS = """
+
+/* ---- flashcards ---- */
+.fc{max-width:620px;margin:26px 0 10px;font-family:Arial,'Noto Sans Ethiopic',Kefa,sans-serif}
+.fc-head{background:#2E7D32;color:#fff;font-weight:700;font-size:14pt;padding:8px 12px;border-radius:6px 6px 0 0}
+.fc-help{font-size:9.5pt;color:#546E7A;padding:6px 2px 0}
+.fc-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0}
+.fc-bar select,.fc-bar button,.fc-nav button,.fc-judge button,.fc-end button{font:inherit;font-size:10.5pt;border:1px solid #B0BEC5;background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;color:#263238}
+.fc-bar button:hover,.fc-nav button:hover,.fc-end button:hover{background:#ECEFF1}
+.fc-count{margin-left:auto;font-size:10pt;color:#455A64;white-space:nowrap}
+.fc-progress{height:5px;background:#E0E0E0;border-radius:3px;overflow:hidden}
+.fc-progress div{height:100%;width:0;background:#43A047;transition:width .25s}
+.fc-card{perspective:1200px;margin:10px 0;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
+.fc-inner{position:relative;height:250px;transition:transform .45s;transform-style:preserve-3d}
+.fc-card.flipped .fc-inner{transform:rotateY(180deg)}
+.fc-face{position:absolute;inset:0;border:2px solid #CFD8DC;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.08);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:50px 56px 26px;
+ -webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:auto}
+.fc-back{transform:rotateY(180deg);background:#FAFFF6;border-color:#A5D6A7}
+.fc-card:focus-visible .fc-face{border-color:#1565C0}
+.fc-side{position:absolute;top:10px;left:14px;font-size:8.5pt;font-weight:700;letter-spacing:.06em;color:#90A4AE;text-transform:uppercase}
+.fc button.play.fc-snd{position:absolute;top:8px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:#E3F2FD;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.fc button.play.fc-snd:hover{background:#BBDEFB}.fc button.play.fc-snd.playing{background:#FFCDD2}
+.fc-tag{display:inline-block;font-size:10pt;font-weight:700;color:#fff;background:#78909C;border-radius:4px;padding:2px 8px;margin-bottom:8px}
+.fc-tag.de{background:#1565C0}.fc-tag.het{background:#C62828}.fc-tag.hebben{background:#2E7D32}.fc-tag.zijn{background:#EF6C00}
+.fc-word{font-size:26pt;font-weight:700;color:#1B5E20;line-height:1.2;overflow-wrap:anywhere}
+.fc-word.long{font-size:17pt}
+.fc-en{font-size:18pt;font-weight:700;color:#263238;line-height:1.25}
+.fc-en.long{font-size:13pt}
+.fc-en.xlong{font-size:11.5pt;font-weight:600}
+.fc-word.xlong{font-size:14pt}
+.fc-x{font-size:11pt;color:#424242;margin-top:8px}
+.fc-say{font-size:10.5pt;color:#616161;font-style:italic;margin-top:6px}
+.fc-f{font-size:12pt;color:#4E342E;margin-top:2px}
+.fc-tap{position:absolute;bottom:8px;left:0;right:0;font-size:8.5pt;color:#B0BEC5}
+.fc-nav,.fc-judge{display:flex;gap:8px}
+.fc-nav button,.fc-judge button{flex:1;padding:10px;font-weight:700}
+.fc-judge{margin-top:8px}
+.fc-judge .again{border-color:#EF9A9A;color:#C62828;background:#FFF5F5}
+.fc-judge .know{border-color:#A5D6A7;color:#2E7D32;background:#F5FFF5}
+.fc-end{display:none;text-align:center;border:2px solid #A5D6A7;border-radius:14px;padding:22px;margin:10px 0;background:#F5FFF5}
+.fc-end b{font-size:16pt;color:#2E7D32}
+.fc-end p{margin:8px 0 14px;color:#37474F}
+.fc-end button{margin:4px;font-weight:700}
+.fc.finished .fc-card,.fc.finished .fc-nav,.fc.finished .fc-judge{display:none}
+.fc.finished .fc-end{display:block}
+@media (max-width:900px){
+ .fc{max-width:none;margin:18px 0 8px}
+ .fc-head{font-size:12.5pt}
+ .fc-bar{gap:6px}
+ .fc-bar label{flex:1 1 45%;display:flex;flex-direction:column;font-size:9pt;color:#546E7A}
+ .fc-bar select{width:100%;padding:9px 8px;font-size:11pt}
+ .fc-bar button{flex:1 1 45%;padding:10px 8px;font-size:11pt}
+ .fc-count{flex:1 1 100%;margin:0;text-align:center}
+ .fc-inner{height:min(62vw,280px);min-height:220px}
+ .fc-face{padding:54px 16px 26px}
+ .fc-word{font-size:22pt}.fc-word.long{font-size:15pt}
+ .fc-en{font-size:16pt}.fc-en.long{font-size:12pt}.fc-en.xlong{font-size:10.5pt}.fc-word.xlong{font-size:13pt}
+ .fc-nav button,.fc-judge button{padding:14px 6px;font-size:11.5pt}
+ .fc button.play.fc-snd{width:48px;height:48px;padding:0;margin:0}
+}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:Arial,Helvetica,'Noto Sans Ethiopic',Kefa,Nyala,sans-serif;font-size:11pt;color:#212121;background:#e9eef2}
 #sheets{position:absolute;top:0;left:0;right:0;bottom:38px;overflow:auto;background:#fff}
@@ -196,6 +257,7 @@ function show(id,keepScroll){
   sheets.forEach(s=>s.classList.toggle('active',s.id===id));
   tabs.forEach(t=>{const on=t.dataset.id===id;t.classList.toggle('active',on);if(on)t.scrollIntoView({block:'nearest',inline:'nearest'});});
   if(!keepScroll) box.scrollTop=0;
+  dispatchEvent(new Event('resize'));  // lets the flashcards on this sheet re-measure
   document.title=document.querySelector('#'+id).dataset.name+' — Dutch Vocabulary';
 }
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -226,6 +288,82 @@ document.addEventListener('click',e=>{
   player.play().catch(()=>{done();note('Audio file could not play here — using the browser voice instead.');speak(b.dataset.say);});
 });
 player.addEventListener('error',()=>{const b=current;done();if(b){note('Audio file could not play here — using the browser voice instead.');speak(b.dataset.say);}});
+
+// ---- flashcards
+const FCK={noun:'Nouns',verb:'Verbs',word:'Other words',phrase:'Phrases'};
+function esc(t){return String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+document.querySelectorAll('.fc').forEach(root=>{
+  const all=JSON.parse(root.dataset.cards);
+  const kinds=[...new Set(all.map(c=>c.k))];
+  root.innerHTML=`<div class="fc-head">🃏 FLASH CARDS — test yourself</div>
+  <div class="fc-help">Tap the card to turn it over · 🔊 plays the word · swipe or use ◀ ▶ · keyboard: space = turn, ← → = move</div>
+  <div class="fc-bar">
+   <label>Show first <select class="fc-mode"><option value="nl">Dutch → English</option><option value="en">English → Dutch</option></select></label>
+   <label>Cards <select class="fc-kind"><option value="all">All (${all.length})</option>${kinds.map(k=>`<option value="${k}">${FCK[k]} (${all.filter(c=>c.k===k).length})</option>`).join('')}</select></label>
+   <button class="fc-shuffle" type="button">🔀 Shuffle</button><button class="fc-restart" type="button">↺ Start again</button>
+   <span class="fc-count"></span></div>
+  <div class="fc-progress"><div></div></div>
+  <div class="fc-card" tabindex="0" role="button" aria-label="Flash card — press to turn over"><div class="fc-inner">
+   <div class="fc-face fc-front"></div><div class="fc-face fc-back"></div></div></div>
+  <div class="fc-nav"><button class="fc-prev" type="button">◀ Previous</button><button class="fc-flip" type="button">Turn over</button><button class="fc-next" type="button">Next ▶</button></div>
+  <div class="fc-judge"><button class="again" type="button">✗ Again</button><button class="know" type="button">✓ I knew it</button></div>
+  <div class="fc-end"></div>`;
+  const $=s=>root.querySelector(s);
+  const cardEl=$('.fc-card'),front=$('.fc-front'),back=$('.fc-back');
+  let deck=[],i=0,known=new Set(),missed=new Set();
+  function build(list){deck=list.slice();i=0;known=new Set();missed=new Set();root.classList.remove('finished');draw();}
+  function filtered(){const k=$('.fc-kind').value;return all.filter(c=>k==='all'||c.k===k);}
+  function snd(c){return `<button class="play fc-snd" type="button" title="Play" aria-label="Play sound" data-src="${esc(c.a)}" data-say="${esc(c.say)}">🔊</button>`;}
+  function dutch(c){return `${c.t?`<span class="fc-tag ${esc(c.t)}">${esc(c.t)}</span>`:''}<div class="fc-word${c.w.length>34?' xlong':c.w.length>18?' long':''}">${esc(c.w)}</div>`;}
+  function english(c){return `<div class="fc-en${c.en.length>90?' xlong':c.en.length>40?' long':''}">${esc(c.en)}</div>`;}
+  function details(c){return `${c.x?`<div class="fc-x">${esc(c.x)}</div>`:''}<div class="fc-say">${esc(c.s)}</div><div class="fc-f">${esc(c.f)}</div>`;}
+  function draw(){
+    const c=deck[i];cardEl.classList.remove('flipped');
+    const nlFirst=$('.fc-mode').value==='nl';
+    front.innerHTML=`<span class="fc-side">${nlFirst?'Dutch':'English'}</span>${snd(c)}`+(nlFirst?dutch(c):english(c))+`<span class="fc-tap">tap to see the ${nlFirst?'meaning':'Dutch'}</span>`;
+    back.innerHTML=`<span class="fc-side">${nlFirst?'Meaning':'Dutch'}</span>${snd(c)}`+(nlFirst?english(c)+`<div class="fc-x" style="color:#1B5E20;font-weight:700">${c.t?esc(c.t)+' ':''}${esc(c.w)}</div>`:dutch(c))+details(c);
+    $('.fc-count').textContent=`Card ${i+1} of ${deck.length} · ✓ ${known.size} · ✗ ${missed.size}`;
+    $('.fc-progress div').style.width=`${100*(known.size+missed.size)/deck.length}%`;
+    $('.fc-prev').disabled=i===0;
+    fit();
+  }
+  // grow the card when the text needs more room (e.g. long idioms on a phone)
+  const inner=$('.fc-inner');
+  function contentH(face){let h=0;for(const c of face.children){const cs=getComputedStyle(c);if(cs.position==='absolute')continue;h+=c.offsetHeight+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);}
+    const fs=getComputedStyle(face);return h+parseFloat(fs.paddingTop)+parseFloat(fs.paddingBottom)+parseFloat(fs.borderTopWidth)*2+6;}
+  function fit(){inner.style.height='';const need=Math.max(contentH(front),contentH(back));if(need>inner.clientHeight+2)inner.style.height=Math.ceil(need)+'px';}
+  addEventListener('resize',()=>{if(root.offsetParent)fit();});
+  function flip(){cardEl.classList.toggle('flipped');}
+  function go(d){const n=i+d;if(n<0)return;if(n>=deck.length){finish();return;}i=n;draw();}
+  function judge(ok){const c=deck[i];(ok?known:missed).add(c);(ok?missed:known).delete(c);go(1);}
+  function finish(){
+    root.classList.add('finished');
+    const m=[...missed];
+    $('.fc-end').innerHTML=`<b>Finished! ✓ ${known.size} of ${deck.length} known</b><p>${m.length?`You marked ${m.length} card${m.length>1?'s':''} “Again”.`:'Well done — veel succes!'}</p>`+
+      (m.length?`<button class="fc-missed" type="button">Practise the ${m.length} I missed</button>`:'')+`<button class="fc-again-all" type="button">↺ Start again</button>`;
+    const bm=$('.fc-missed');if(bm)bm.onclick=()=>build(m);
+    $('.fc-again-all').onclick=()=>build(filtered());
+    $('.fc-progress div').style.width='100%';
+  }
+  cardEl.addEventListener('click',e=>{if(e.target.closest('button.play'))return;flip();});
+  $('.fc-flip').onclick=flip;$('.fc-next').onclick=()=>go(1);$('.fc-prev').onclick=()=>go(-1);
+  $('.again').onclick=()=>judge(false);$('.know').onclick=()=>judge(true);
+  $('.fc-shuffle').onclick=()=>{const d=filtered();for(let k=d.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[d[k],d[j]]=[d[j],d[k]];}build(d);};
+  $('.fc-restart').onclick=()=>build(filtered());
+  $('.fc-kind').onchange=()=>build(filtered());
+  $('.fc-mode').onchange=draw;
+  root.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||/SELECT|BUTTON/.test(e.target.tagName)&&e.key===' ')return;
+    if(e.key===' '||e.key==='Enter'){if(e.target.tagName==='SELECT')return;e.preventDefault();flip();}
+    else if(e.key==='ArrowRight'){e.preventDefault();go(1);}else if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
+  });
+  // swipe on phones
+  let sx=null,sy=null;
+  cardEl.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  cardEl.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();go(dx<0?1:-1);}},{passive:false});
+  build(all);
+});
 // ---- mobile: give every table cell the name of its column (shown only on small screens)
 document.querySelectorAll('table.grid').forEach(t=>{
   const W=t.querySelectorAll('col').length||6;
@@ -258,7 +396,8 @@ LEVELS = [("A", "Level A — Everyday basics (A1)", 1, 12),
 
 
 def level_file(letter):
-    return f"Dutch_Vocabulary_Level_{letter}.html"
+    # Level A is the home page of the site, so it is always index.html
+    return "index.html" if letter == "A" else f"Dutch_Vocabulary_Level_{letter}.html"
 
 
 def topic_num(name):
@@ -266,8 +405,9 @@ def topic_num(name):
     return int(m.group(1)) if m else None
 
 
-def export(xlsx=XLSX, out_dir=ROOT, audio_text=None):
+def export(xlsx=XLSX, out_dir=ROOT, audio_text=None, flashcards=None):
     audio_text = audio_text or {}
+    flashcards = flashcards or {}
     wb = load_workbook(xlsx)
     common = [n for n in wb.sheetnames if topic_num(n) is None]  # Start Here, Contents
     groups = []
@@ -292,7 +432,10 @@ def export(xlsx=XLSX, out_dir=ROOT, audio_text=None):
             tc = ws.sheet_properties.tabColor
             tab_color = "#" + tc.rgb[-6:] if tc is not None and isinstance(tc.rgb, str) else "#90A4AE"
             parts.append(f'<section class="sheet" id="{sid}" data-name="{html.escape(name, quote=True)}">'
-                         + render_sheet(ws, where, here, audio_text) + "</section>")
+                         + render_sheet(ws, where, here, audio_text)
+                         + (f'<div class="fc" data-cards="{html.escape(json.dumps(flashcards[name], ensure_ascii=False), quote=True)}"></div>'
+                            if flashcards.get(name) else "")
+                         + "</section>")
             tabs.append(f'<a href="#{sid}" data-id="{sid}" style="--tab:{tab_color}"><span></span>{html.escape(name)}</a>')
         others = "".join(
             f'<a class="lvl{" cur" if l == letter else ""}" href="{level_file(l)}">{"● " if l == letter else ""}Level {l}</a>'
