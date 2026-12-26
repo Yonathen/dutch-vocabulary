@@ -195,7 +195,7 @@ AMH = lambda: f(11, color="4E342E")  # noqa: E731
 WORD = lambda: f(12, True, "1B5E20")  # noqa: E731
 ALL_WORDS = []  # for the Woordenlijst: (sort key, dutch, article, english, sheet, speak)
 FLASH = {}  # sheet name -> list of flashcards (HTML only)
-FLASH_THEMES = range(1, 41)  # themes that get a flashcard deck at the end (all levels)
+FLASH_THEMES = range(1, 41)  # themes that get a flashcard deck at the top (all levels)
 
 
 def card(t, w, kind, tag, word, en, extra, say_, amh, speak):

@@ -128,7 +128,7 @@ def render_sheet(ws, where, here, audio_text):
 CSS = """
 
 /* ---- flashcards ---- */
-.fc{max-width:620px;margin:26px 0 10px;font-family:Arial,'Noto Sans Ethiopic',Kefa,sans-serif}
+.fc{max-width:620px;margin:4px 0 24px;font-family:Arial,'Noto Sans Ethiopic',Kefa,sans-serif}
 .fc-head{background:#2E7D32;color:#fff;font-weight:700;font-size:14pt;padding:8px 12px;border-radius:6px 6px 0 0}
 .fc-help{font-size:9.5pt;color:#546E7A;padding:6px 2px 0}
 .fc-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0}
@@ -172,7 +172,7 @@ CSS = """
 .fc.finished .fc-card,.fc.finished .fc-nav,.fc.finished .fc-judge{display:none}
 .fc.finished .fc-end{display:block}
 @media (max-width:900px){
- .fc{max-width:none;margin:18px 0 8px}
+ .fc{max-width:none;margin:2px 0 18px}
  .fc-head{font-size:12.5pt}
  .fc-bar{gap:6px}
  .fc-bar label{flex:1 1 45%;display:flex;flex-direction:column;font-size:9pt;color:#546E7A}
@@ -432,9 +432,10 @@ def export(xlsx=XLSX, out_dir=ROOT, audio_text=None, flashcards=None):
             tc = ws.sheet_properties.tabColor
             tab_color = "#" + tc.rgb[-6:] if tc is not None and isinstance(tc.rgb, str) else "#90A4AE"
             parts.append(f'<section class="sheet" id="{sid}" data-name="{html.escape(name, quote=True)}">'
-                         + render_sheet(ws, where, here, audio_text)
+                         # the flashcard deck comes first, above the word tables
                          + (f'<div class="fc" data-cards="{html.escape(json.dumps(flashcards[name], ensure_ascii=False), quote=True)}"></div>'
                             if flashcards.get(name) else "")
+                         + render_sheet(ws, where, here, audio_text)
                          + "</section>")
             tabs.append(f'<a href="#{sid}" data-id="{sid}" style="--tab:{tab_color}"><span></span>{html.escape(name)}</a>')
         others = "".join(
